@@ -60,8 +60,8 @@ public class GreetingHandler {
 
     public Mono<ServerResponse> getDeployments(ServerRequest request) {
         Flux<DeploymentTask> deployments = Flux.just(
-                new DeploymentTask(201L, "staging", "v1.4.0-rc1", "ci-bot", true),
-                new DeploymentTask(202L, "production", "v1.3.2", "release-mgr", true)
+                new DeploymentTask(201L, "staging", "v1.4.0-rc1", "ci-bot", true, 1L),
+                new DeploymentTask(202L, "production", "v1.3.2", "release-mgr", true, 2L)
         );
         return ServerResponse
                 .ok()
