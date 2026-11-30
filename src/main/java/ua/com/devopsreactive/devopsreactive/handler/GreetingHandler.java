@@ -1,5 +1,7 @@
 package ua.com.devopsreactive.devopsreactive.handler;
 
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.BodyInserters;
@@ -7,65 +9,51 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import ua.com.devopsreactive.devopsreactive.entity.Client;
-import ua.com.devopsreactive.devopsreactive.entity.DeploymentTask;
-import ua.com.devopsreactive.devopsreactive.entity.Greeting;
-import ua.com.devopsreactive.devopsreactive.entity.PipelineRun;
+import ua.com.devopsreactive.devopsreactive.entity.User;
+import ua.com.devopsreactive.devopsreactive.service.UserService;
 
 @Component
+@RequiredArgsConstructor
 public class GreetingHandler {
+
+    private final UserService userService;
 
     public Mono<ServerResponse> hello(ServerRequest request) {
         return ServerResponse
                 .ok()
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(BodyInserters.fromValue(new Greeting("Hello, Spring")));
+                .body(BodyInserters.fromValue("Hello World!"));
     }
 
-    public Mono<ServerResponse> home(ServerRequest request) {
-        return ServerResponse
-                .ok()
-                .contentType(MediaType.TEXT_PLAIN)
-                .body(BodyInserters.fromValue("Main page!"));
-    }
-
-    public Mono<ServerResponse> getClients(ServerRequest request) {
-        String start = request
-                .queryParam("start")
-                .orElse("0");
-        Flux<Client> clients = Flux.just(
-                        new Client(1L, "Vasya", "Pypkin", 18),
-                        new Client(2L, "Iva", "Pypkina", 19),
-                        new Client(3L, "Inna", "Pypkina", 20)
-                )
-                .skip(Long.parseLong(start))
-                .take(2);
+    public Mono<ServerResponse> users(ServerRequest request) {
         return ServerResponse
                 .ok()
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(clients, Client.class);
+                .body(BodyInserters.fromValue("User Page"));
     }
 
-    public Mono<ServerResponse> getPipelines(ServerRequest request) {
-        Flux<PipelineRun> pipelines = Flux.just(
-                new PipelineRun(101L, "auth-service", "main", "SUCCESS", 84),
-                new PipelineRun(102L, "billing-api", "develop", "RUNNING", 42),
-                new PipelineRun(103L, "worker-queue", "release/1.4", "FAILED", 119)
+    public Mono<ServerResponse> admin(ServerRequest request) {
+        Flux<User> users = Flux.just(
+                new User(1L, "1111", "1111"),
+                new User(2L, "2222", "2222")
         );
         return ServerResponse
                 .ok()
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(pipelines, PipelineRun.class);
+                .body(users, User.class);
     }
 
-    public Mono<ServerResponse> getDeployments(ServerRequest request) {
-        Flux<DeploymentTask> deployments = Flux.just(
-                new DeploymentTask(201L, "staging", "v1.4.0-rc1", "ci-bot", true, 1L),
-                new DeploymentTask(202L, "production", "v1.3.2", "release-mgr", true, 2L)
-        );
-        return ServerResponse
-                .ok()
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(deployments, DeploymentTask.class);
+    public Mono<ServerResponse> register(ServerRequest request) {
+        return request.bodyToMono(User.class)
+                .flatMap(userService::registerUser)
+                .flatMap(saved -> ServerResponse
+                        .status(HttpStatus.CREATED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .bodyValue(saved))
+                .onErrorResume(IllegalArgumentException.class, e -> ServerResponse
+                        .badRequest()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .bodyValue("{\"error\":\"" + e.getMessage() + "\"}"))
+                .switchIfEmpty(ServerResponse.badRequest().build());
     }
 }
